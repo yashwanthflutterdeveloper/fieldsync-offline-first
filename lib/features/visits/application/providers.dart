@@ -182,7 +182,7 @@ final lifecycle = Provider((ref) {
       }
     } catch (_) {
       if (token == epoch) {
-        update([ConnectivityResult.other]);
+        update([ConnectivityResult.none]);
       }
     }
     if (ref.mounted && !paused) {
@@ -209,6 +209,7 @@ final lifecycle = Provider((ref) {
     sub.cancel();
     listener.dispose();
   });
+  return check;
 });
 final appearance = Provider((ref) {
   final db = ref.watch(services).db;

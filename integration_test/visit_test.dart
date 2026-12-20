@@ -29,7 +29,7 @@ void main() {
       ProviderScope(
         overrides: [
           servicesProvider.overrideWith((ref) async => app),
-          lifecycle.overrideWith((ref) {}),
+          lifecycle.overrideWith((ref) => () async {}),
         ],
         child: const FieldSync(),
       ),

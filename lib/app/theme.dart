@@ -1,13 +1,7 @@
 import 'package:flutter/material.dart';
 
 abstract final class Space {
-  static const xs = 4.0,
-      sm = 8.0,
-      md = 12.0,
-      lg = 16.0,
-      page = 20.0,
-      xl = 24.0,
-      xxl = 32.0;
+  static const xs = 4.0, sm = 8.0, md = 12.0, lg = 16.0, page = 20.0, xl = 24.0;
   static const insets = EdgeInsets.symmetric(horizontal: page);
 }
 

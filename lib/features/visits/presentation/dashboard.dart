@@ -17,12 +17,22 @@ class Dashboard extends ConsumerStatefulWidget {
 
 class _DashboardState extends ConsumerState<Dashboard> {
   bool searching = false;
+  final scroll = ScrollController();
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
   Future<void> create() async {
     final ok = await context.push<bool>('/new');
     if (mounted && ok == true) {
       ref.read(filter.notifier).state = null;
       ref.read(search.notifier).state = '';
       setState(() => searching = false);
+      if (scroll.hasClients) {
+        scroll.jumpTo(0);
+      }
       message(context, 'Visit saved on this device');
     }
   }
@@ -104,6 +114,11 @@ class _DashboardState extends ConsumerState<Dashboard> {
   }
 
   Future<void> sync() async {
+    // Manual refresh also repairs missed platform connectivity events.
+    await ref.read(lifecycle)();
+    if (!mounted) {
+      return;
+    }
     final online = ref.read(connected);
     if (!online) {
       message(context, 'Offline · your visits are stored safely');
@@ -135,10 +150,16 @@ class _DashboardState extends ConsumerState<Dashboard> {
             child: RefreshIndicator(
               onRefresh: sync,
               child: CustomScrollView(
+                controller: scroll,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.page,
+                      Space.sm,
+                      Space.page,
+                      0,
+                    ),
                     sliver: SliverList.list(
                       children: [
                         Row(
@@ -176,14 +197,14 @@ class _DashboardState extends ConsumerState<Dashboard> {
                               ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Space.lg),
                         Text(
                           DateFormat(
                             'EEEE, d MMMM yyyy',
                           ).format(ref.watch(day)),
                           style: context.type.bodySmall,
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: Space.xs),
                         Wrap(
                           crossAxisAlignment: WrapCrossAlignment.center,
                           alignment: WrapAlignment.spaceBetween,
@@ -201,7 +222,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: Space.lg),
                         if (!online) const Offline(),
                         if (ref.watch(warning))
                           TextButton(
@@ -216,7 +237,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
                             onPressed: debugPanel,
                             child: Text('Demo · ${mode.label}'),
                           ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: Space.md),
                         Row(
                           children: [
                             Expanded(
@@ -314,7 +335,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
                                     color: p.secondary,
                                   ),
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: Space.lg),
                                 Text(
                                   ref.watch(search).isNotEmpty
                                       ? 'No matching shops'
@@ -338,7 +359,7 @@ class _DashboardState extends ConsumerState<Dashboard> {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: Space.insets,
                     sliver: SliverList.builder(
                       itemCount: list.length,
                       itemBuilder: (_, i) =>
@@ -397,7 +418,7 @@ class Overview extends StatelessWidget {
                       'Saving is local. Sync processes eligible visits from all dates when FieldSync is open.',
                     ),
                     const FailedQueue(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Space.lg),
                     FilledButton(
                       onPressed: () {
                         Navigator.pop(c);
@@ -451,7 +472,7 @@ class Overview extends StatelessWidget {
                 semanticsLabel: 'Sync completion',
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             Row(
               children: [
                 for (final item in [
@@ -603,7 +624,7 @@ class VisitCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                const SizedBox(height: 12),
+                const SizedBox(height: Space.md),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,

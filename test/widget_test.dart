@@ -45,6 +45,7 @@ const sample = Visit(
   retryCount: 1,
 );
 void main() {
+  var refreshes = 0;
   late FakeVisits repo;
   late Services app;
   setUp(() {
@@ -69,7 +70,11 @@ void main() {
       ProviderScope(
         overrides: [
           servicesProvider.overrideWith((_) async => app),
-          lifecycle.overrideWith((_) {}),
+          lifecycle.overrideWith(
+            (_) => () async {
+              refreshes++;
+            },
+          ),
           visits.overrideWith(
             (_) => Stream.value(populated ? [sample] : <Visit>[]),
           ),
@@ -114,6 +119,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('Could not save'), findsOneWidget);
     expect(find.text('Retained'), findsOneWidget);
+  });
+  testWidgets('manual sync requests a fresh network check', (t) async {
+    await launch(t);
+    final before = refreshes;
+    await t.tap(find.byTooltip('Sync now'));
+    await t.pumpAndSettle();
+    expect(refreshes, before + 1);
+    expect(find.textContaining('Offline ·'), findsOneWidget);
   });
   testWidgets('empty offline dashboard and light theme', (t) async {
     await launch(t);
