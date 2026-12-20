@@ -43,3 +43,15 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local signing, IDE and native tool state
+android/.kotlin/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+.env.*
+*.apk
+*.aab
+*.sqlite*
