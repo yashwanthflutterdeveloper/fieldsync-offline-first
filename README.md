@@ -18,6 +18,14 @@ Record shop visits with an outcome, notes and a photo. Save in airplane mode, cl
 
 These captures are from the Android 15 emulator using fictional data. The Mango Lane shop image is synthetic.
 
+## Features
+
+- Log shop visits with shop name, outcome (`Successful`, `Follow-up required`, `Shop closed`, `Not interested`), optional notes and optional camera or gallery photo.
+- Local-first persistence with Drift/SQLite on a background isolate; visits survive airplane mode and process restarts.
+- Automatic foreground sync queue with exponential backoff (`2, 4, 8, 16, 32s` across six attempts), interrupted in-flight upload recovery and manual retry (including earlier-date failures).
+- Persistent separate demo backend modeling idempotent `PUT /visits/{id}` receipts with duplicate prevention and debug failure simulation (temporary error, outage, slow network, permanent rejection, lost acknowledgment).
+- Search, status filters, daily progress counters, visit/sync detail sheets, unsaved-changes confirmation and persistent System, Light and Dark Material 3 themes.
+
 ## Run locally
 
 Use Flutter 3.41.5 stable with Dart 3.11.3 and an Android device or emulator. Install the Android SDK, accept its licenses and check `flutter doctor -v`. The iOS target requires macOS, Xcode and a suitable simulator or signing setup. No backend account, secrets or API keys are required.
@@ -106,7 +114,7 @@ Photos are validated and copied to private files before insertion. Only a relati
 
 The final debug APK was installed on Android 15. A sustained outage stopped at six attempts. Manual retry succeeded. A forced stop mid-upload recovered on restart. The final APK run ended with three visits and three receipts. The separate recorded run ended with six of six.
 
-Local analysis passed, as did 24 unit and widget tests and one Android integration test. Line coverage was 77.6% for handwritten code and 56.1% including generated Drift output. See the [checklist](docs/testing.md) for methods and untested cases.
+Local analysis passed, as did 25 unit and widget tests and one Android integration test (on `v1.0.0-rc.1`). Line coverage was 78.2% for handwritten code and 56.5% including generated Drift output. Manual pull-to-refresh and Sync now also trigger a fresh connectivity check, and integration tests use a `.integration` application ID suffix to keep installed app data isolated. See the [checklist](docs/testing.md) for methods and untested cases.
 
 ## Development checks
 
@@ -133,4 +141,4 @@ The first production step would be an authenticated server implementing the same
 
 ## Development assistance
 
-The author specified the requirements and approved the implementation plan. Codex inspected the environment, wrote the Flutter implementation, tests and documentation, operated the emulator, recorded the demo and reviewed local verification results. An image generation tool supplied the fictional shop photo. The expanded scope includes design, QA, documentation and interview preparation beyond the suggested one-hour exercise.
+The author specified the requirements and approved the implementation plan. Coding agents assisted with implementation and delivery: Codex inspected the environment, wrote the Flutter implementation, tests and documentation, operated the emulator, recorded the demo and reviewed initial verification results; Antigravity completed the final verification pass, coverage check, documentation updates, security audit, GitHub publication and release packaging. An image generation tool supplied the fictional shop photo. The expanded scope includes design, QA, documentation and interview preparation beyond the suggested one-hour exercise.

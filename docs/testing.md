@@ -7,16 +7,16 @@
 | Check | Result | Evidence |
 | --- | --- | --- |
 | SDK diagnostics | Passed with warnings | flutter doctor -v detected outstanding Android licenses and incomplete Windows desktop tooling. Android builds succeeded |
-| Dependencies, Drift generation and formatting | Passed | flutter pub get, dart run build_runner build, dart format . |
-| Static analysis | Passed | flutter analyze reported no issues |
-| Unit and widget suite | Passed | 17 non-widget cases and 7 widget cases including the picker denial model test |
-| Integration | Passed | flutter test integration_test -d emulator-5562 saved through the form, reopened a temporary file-backed database, uploaded and matched the UUID to one receipt |
-| Coverage | Passed | flutter test --coverage ran 24 tests. Handwritten lines 800/1031 (77.6%). All lines 1061/1890 (56.1%) |
-| Debug build | Passed | flutter build apk --debug. APK v2 signature verified, com.fieldsync.app version 1.0.0+1 installed |
+| Dependencies, Drift generation and formatting | Passed | `flutter pub get`, `dart run build_runner build`, `dart format --set-exit-if-changed lib test integration_test` (16 files, 0 changed) |
+| Static analysis | Passed | `flutter analyze` reported no issues |
+| Unit and widget suite | Passed | 25 tests passed (17 non-widget cases and 8 widget cases, including the picker denial model test and manual sync connectivity refresh test) |
+| Integration | Passed (v1.0.0-rc.1) | `flutter test integration_test -d emulator-5562` saved through the form, reopened a temporary file-backed database, uploaded and matched the UUID to one receipt. Subsequent updates isolate integration runs under the `.integration` application ID suffix |
+| Coverage | Passed | `flutter test --coverage` ran 25 tests. Handwritten lines 812/1039 (78.2%). All lines 1073/1898 (56.5%) |
+| Debug build | Passed | `flutter build apk --debug` succeeded cleanly (`app-debug.apk`, debug-signed, `com.fieldsync.app` version `1.0.0+1`). APK v2 signature verified and installed on Android 15 emulator during v1.0.0-rc.1 verification |
 | Final APK sustained outage | Passed | Orchid Supplies reached failed with retry_count 6 and zero receipts. Sync details → Retry after restoring normal service produced one receipt |
 | Final APK camera-roll save | Passed | Mango Lane synced with 414,282 photo bytes. Its thumbnail survived a subsequent process restart |
 | Final APK in-flight process death | Passed | During slow upload Harbor Books remained syncing after force-stop. Restart recovered it and the third unique receipt appeared |
-| Remote CI | Not Tested | Workflow prepared locally. No push or hosted run |
+| Remote CI | Pending push verification | Workflow configured in `.github/workflows/ci.yml` to run on push and pull requests |
 | iOS build | Not Tested | Requires macOS and Xcode |
 
 Coverage is the sum of LCOV LH divided by LF. Only lib/core/database.g.dart was omitted from the handwritten measure. The integration test is separate. Coverage files are local build outputs.
