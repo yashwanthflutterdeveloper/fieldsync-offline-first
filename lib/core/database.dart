@@ -42,7 +42,7 @@ class Receipts extends Table {
 
 @DriftDatabase(tables: [Visits, Preferences])
 class LocalDb extends _$LocalDb {
-  LocalDb(QueryExecutor executor) : super(executor);
+  LocalDb(super.executor);
   LocalDb.file(File file) : super(NativeDatabase.createInBackground(file));
   @override
   int get schemaVersion => 1;
@@ -57,7 +57,7 @@ class LocalDb extends _$LocalDb {
 
 @DriftDatabase(tables: [Receipts])
 class RemoteDb extends _$RemoteDb {
-  RemoteDb(QueryExecutor executor) : super(executor);
+  RemoteDb(super.executor);
   RemoteDb.file(File file) : super(NativeDatabase.createInBackground(file));
   @override
   int get schemaVersion => 1;
