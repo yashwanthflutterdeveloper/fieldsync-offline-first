@@ -56,6 +56,31 @@ void main() {
     await sync.run();
   }
 
+  test('prior-day failed visits remain retryable', () async {
+    final id = await save();
+    remote.mode = Mode.permanent;
+    await online();
+    expect(await repo.watchDay(DateTime(2026, 4, 2)).first, isEmpty);
+    expect((await repo.watchFailures().first).single.id, id);
+    remote.mode = Mode.normal;
+    await sync.retry(id);
+    expect(await repo.watchFailures().first, isEmpty);
+  });
+  test('paused worker defers pending work until resumed', () async {
+    sync.foreground(false);
+    await save();
+    await online();
+    expect((await read()).retryCount, 0);
+    expect(await remote.count(), 0);
+    sync.foreground(true);
+    await sync.run();
+    expect(await remote.count(), 1);
+  });
+  test('corrupt and unsafe attachment inputs are rejected', () async {
+    final file = await File('${dir.path}/bad').writeAsString('broken');
+    await expectLater(remote.photos.stage(file), throwsA(anything));
+    expect(() => remote.photos.file('../external.img'), throwsFormatException);
+  });
   test('validation and stable outcome codes', () {
     expect(() => Draft('  ', VisitOutcome.shopClosed), throwsFormatException);
     expect(

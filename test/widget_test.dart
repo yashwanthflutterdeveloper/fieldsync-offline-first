@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:fieldsync/features/visits/application/sync.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +15,7 @@ import 'package:fieldsync/features/visits/domain/visit.dart';
 import 'package:fieldsync/features/visits/presentation/common.dart';
 
 class FakeVisits extends Fake implements VisitRepository {
+  bool failing = false;
   int saves = 0, retries = 0;
   @override
   Future<void> recover() async {}
@@ -22,6 +26,9 @@ class FakeVisits extends Fake implements VisitRepository {
 
   @override
   Future<String> save(Draft draft) async {
+    if (failing) {
+      throw StateError('storage');
+    }
     saves++;
     return 'id';
   }
@@ -73,6 +80,41 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  test('picker denial and cancellation preserve draft', () async {
+    final sync = SyncCoordinator(repo, app.remote);
+    final model = VisitFormModel(
+      app,
+      sync,
+      picker: (s) async {
+        if (s == ImageSource.camera) {
+          throw PlatformException(code: 'camera_access_denied');
+        }
+        return null;
+      },
+    )..photo = 'test.img';
+    await model.pick(ImageSource.camera);
+    expect(model.error, contains('permissions'));
+    expect(model.photo, 'test.img');
+    await model.pick(ImageSource.gallery);
+    expect(model.error, isNull);
+    expect(model.photo, 'test.img');
+    model.photo = null;
+    model.dispose();
+    await sync.dispose();
+  });
+  testWidgets('storage error leaves the form intact', (t) async {
+    repo.failing = true;
+    await launch(t);
+    await t.tap(find.text('Log New Visit'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('shop')), 'Retained');
+    await t.tap(find.text('Successful'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Save Visit'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Could not save'), findsOneWidget);
+    expect(find.text('Retained'), findsOneWidget);
+  });
   testWidgets('empty offline dashboard and light theme', (t) async {
     await launch(t);
     expect(find.text('No visits yet'), findsOneWidget);

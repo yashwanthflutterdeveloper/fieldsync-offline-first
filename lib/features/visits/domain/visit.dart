@@ -63,6 +63,7 @@ typedef Clock = int Function();
 int nowMs() => DateTime.now().millisecondsSinceEpoch;
 
 abstract interface class VisitRepository {
+  Stream<List<Visit>> watchFailures();
   Stream<List<Visit>> watchDay(DateTime local);
   Future<String> save(Draft draft);
   Future<Visit?> claim();

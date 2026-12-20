@@ -72,7 +72,15 @@ class _DashboardState extends ConsumerState<Dashboard> {
 
   Future<void> debugPanel() async {
     final api = ref.read(services).remote;
-    final count = await api.count();
+    int count;
+    try {
+      count = await api.count();
+    } catch (_) {
+      if (mounted) {
+        message(context, 'Demo storage unavailable');
+      }
+      return;
+    }
     if (!mounted) {
       return;
     }
@@ -388,6 +396,7 @@ class Overview extends StatelessWidget {
                     const Text(
                       'Saving is local. Sync processes eligible visits from all dates when FieldSync is open.',
                     ),
+                    const FailedQueue(),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () {
@@ -473,6 +482,43 @@ class Overview extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class FailedQueue extends ConsumerWidget {
+  const FailedQueue({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(failures);
+    if (data.hasError) {
+      return const Text('Could not read the retry queue');
+    }
+    return Column(
+      children: [
+        for (final v in data.value ?? <Visit>[])
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(v.shopName),
+            subtitle: Text(
+              DateFormat.yMMMd().format(
+                DateTime.fromMillisecondsSinceEpoch(v.createdAt),
+              ),
+            ),
+            trailing: TextButton(
+              onPressed: () async {
+                try {
+                  await ref.read(coordinator).retry(v.id);
+                } catch (_) {
+                  if (context.mounted) {
+                    message(context, 'Could not queue visit');
+                  }
+                }
+              },
+              child: const Text('Retry'),
+            ),
+          ),
+      ],
     );
   }
 }

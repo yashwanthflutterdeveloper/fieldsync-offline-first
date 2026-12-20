@@ -60,7 +60,7 @@ class Services {
           final lost = await ImagePicker().retrieveLostData();
           final file = lost.files?.firstOrNull;
           if (file != null) {
-            services.recovered = await photos.stage(File(file.path));
+            services.recovered = await photos.stagePicker(File(file.path));
           }
           services.pickerError = lost.exception != null;
         } catch (_) {
@@ -105,6 +105,9 @@ final visits = StreamProvider(
   (ref) => ref.watch(repository).watchDay(ref.watch(day)),
 );
 typedef Counts = ({int total, int synced, int pending, int failed});
+final failures = StreamProvider.autoDispose(
+  (ref) => ref.watch(repository).watchFailures(),
+);
 final counts = Provider<Counts>((ref) {
   final rows = ref.watch(visits).value ?? [];
   final synced = rows.where((v) => v.syncStatus == SyncStatus.synced).length;
@@ -149,6 +152,7 @@ final lifecycle = Provider((ref) {
   Timer? midnight;
   final net = Connectivity();
   int epoch = 0;
+  bool paused = false;
   void update(List<ConnectivityResult> results) {
     if (!ref.mounted) {
       return;
@@ -160,7 +164,7 @@ final lifecycle = Provider((ref) {
   }
 
   Future<void> check() async {
-    if (!ref.mounted) {
+    if (!ref.mounted || paused) {
       return;
     }
     final today = DateTime.now();
@@ -181,13 +185,19 @@ final lifecycle = Provider((ref) {
         update([ConnectivityResult.other]);
       }
     }
-    worker.foreground(true);
+    if (ref.mounted && !paused) {
+      worker.foreground(true);
+    }
   }
 
   final sub = net.onConnectivityChanged.listen(update, onError: (_) => check());
   final listener = AppLifecycleListener(
-    onResume: check,
+    onResume: () {
+      paused = false;
+      check();
+    },
     onPause: () {
+      paused = true;
       epoch++;
       worker.foreground(false);
       midnight?.cancel();
@@ -215,13 +225,22 @@ final form = ChangeNotifierProvider.autoDispose(
   (ref) => VisitFormModel(ref.watch(services), ref.watch(coordinator)),
 );
 
+Future<XFile?> pickShopPhoto(ImageSource source) => ImagePicker().pickImage(
+  source: source,
+  maxWidth: 1600,
+  maxHeight: 1600,
+  imageQuality: 80,
+  requestFullMetadata: false,
+);
+
 class VisitFormModel extends ChangeNotifier {
+  final Future<XFile?> Function(ImageSource) picker;
   final Services app;
   final SyncCoordinator worker;
   VisitOutcome? outcome;
   String? photo, error;
   bool busy = false, saved = false, closed = false;
-  VisitFormModel(this.app, this.worker) {
+  VisitFormModel(this.app, this.worker, {this.picker = pickShopPhoto}) {
     photo = app.recovered;
     app.recovered = null;
   }
@@ -240,17 +259,11 @@ class VisitFormModel extends ChangeNotifier {
     try {
       String? next;
       if (source != null) {
-        final x = await ImagePicker().pickImage(
-          source: source,
-          maxWidth: 1600,
-          maxHeight: 1600,
-          imageQuality: 80,
-          requestFullMetadata: false,
-        );
+        final x = await picker(source);
         if (x == null) {
           return;
         }
-        next = await app.photos.stage(File(x.path));
+        next = await app.photos.stagePicker(File(x.path));
       }
       if (closed) {
         await app.photos.discard(next);

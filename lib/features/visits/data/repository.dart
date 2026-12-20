@@ -25,6 +25,13 @@ class DriftVisits implements VisitRepository {
   DriftVisits(this.db, {this.now = nowMs});
   $VisitsTable get t => db.visits;
   @override
+  Stream<List<Visit>> watchFailures() =>
+      (db.select(t)
+            ..where((r) => r.syncStatus.equals('failed'))
+            ..orderBy([(r) => OrderingTerm.desc(r.createdAt)]))
+          .watch()
+          .map((rows) => rows.map(mapRow).toList());
+  @override
   Stream<List<Visit>> watchDay(DateTime local) {
     final start = DateTime(
       local.year,

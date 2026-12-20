@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
+import 'package:path_provider/path_provider.dart';
 
 class Photos {
   final Directory root;
@@ -28,6 +29,21 @@ class Photos {
       codec.dispose();
     }
     return bytes;
+  }
+
+  // Only remove the plugin-returned file when it resolves inside app cache.
+  Future<String> stagePicker(File source) async {
+    final key = await stage(source);
+    try {
+      final cache = await (await getTemporaryDirectory())
+          .resolveSymbolicLinks();
+      if (p.isWithin(cache, await source.resolveSymbolicLinks())) {
+        await source.delete();
+      }
+    } catch (_) {
+      /* The OS may evict its own cache. */
+    }
+    return key;
   }
 
   Future<String> stage(File source) async {

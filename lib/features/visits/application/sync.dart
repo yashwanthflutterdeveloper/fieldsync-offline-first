@@ -76,6 +76,11 @@ class SyncCoordinator {
           if (visit == null) {
             break;
           }
+          // Connectivity may change while SQLite is claiming the row.
+          if (!active) {
+            await repo.recover();
+            break;
+          }
           await _deliver(visit);
         }
         storageIssue?.call(false);
